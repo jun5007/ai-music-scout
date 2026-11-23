@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="AI 음악 메타데이터를 일반 검색과 AI 의미 검색으로 탐색하는 로컬 MVP">
+  <title>AI Music Scout — 숨은 AI 음악 발견</title>
+  <link rel="icon" href="{{ url_for('static', path='/favicon.svg') }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ url_for('static', path='/styles.css') }}">
+  <script src="{{ url_for('static', path='/app.js') }}" defer></script>
+</head>
+<body data-search-mode="{{ search_mode }}">
+  <a class="skip-link" href="#results">검색 결과로 건너뛰기</a>
+  <div class="ambient ambient-one" aria-hidden="true"></div>
+  <div class="ambient ambient-two" aria-hidden="true"></div>
+
+  {% include '_site_header.html' %}
+
+  <main>
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="eyebrow"><span class="pulse-dot"></span> 로컬 메타데이터 탐색 MVP</div>
+      <h1 id="hero-title">다음 최애곡은,<br><em>아직 아무도 모를지도.</em></h1>
+      <p class="hero-copy">수십만 곡의 AI 음악을 키워드로 탐색하거나, 원하는 분위기와 감정을 자연어로 설명해 새로운 음악을 발견해 보세요.</p>
+
+      <div class="stat-row" aria-label="카탈로그 통계">
+        <div class="stat"><strong>{{ "{:,}".format(stats.total) }}</strong><span>카탈로그 곡</span></div>
+        <div class="stat"><strong>{{ "{:,}".format(stats.discoverable) }}</strong><span>일반 검색 대상</span></div>
+        <div class="stat"><strong>{{ "{:,}".format(ai_sample_size) }}</strong><span>AI 실험 대상</span></div>
+        <div class="stat"><strong>{{ "{:,}".format(stats.korean) }}</strong><span>한국어 후보</span></div>
+      </div>
+    </section>
+
+    <section id="search" class="search-shell {% if is_ai_mode %}ai-mode{% endif %}" aria-label="음악 검색 및 필터">
+      <nav class="search-mode-switch" aria-label="검색 방식 선택">
+        <a href="/?mode=keyword" class="mode-option {% if not is_ai_mode %}active{% endif %}" {% if not is_ai_mode %}aria-current="page"{% endif %} data-testid="keyword-mode">
+          <span class="mode-icon" aria-hidden="true">⌕</span>
+          <span><strong>일반 검색</strong><small>전체 414,029곡 · 키워드</small></span>
+        </a>
+        <a href="/?mode=ai" class="mode-option ai {% if is_ai_mode %}active{% endif %}" {% if is_ai_mode %}aria-current="page"{% endif %} data-testid="ai-mode">
+          <span class="mode-icon" aria-hidden="true">✦</span>
+          <span><strong>AI 의미 검색 <b>Beta</b></strong><small>실험 표본 5,000곡 · 자연어</small></span>
+        </a>
+      </nav>
+
+      <form class="search-form" method="get" action="/" data-search-form>
+        <input type="hidden" name="mode" value="{{ search_mode }}">
+        <div class="search-input-wrap">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>
+          <label class="sr-only" for="q">{% if is_ai_mode %}원하는 음악의 분위기와 감정 설명{% else %}제목, 장르 또는 창작자 검색{% endif %}</label>
+          <input id="q" name="q" type="search" value="{{ q }}" maxlength="{{ max_query_length if is_ai_mode else 100 }}" autocomplete="off" placeholder="{% if is_ai_mode %}예: 비 오는 밤 듣고 싶은 감성적인 피아노 음악{% else %}제목, 장르, 창작자를 검색하세요{% endif %}" data-testid="search-input">
+          <kbd>/</kbd>
+        </div>
+
+        {% if is_ai_mode %}
+        <div class="ai-filter-row">
+          <div class="ai-scope-card">
+            <span class="ai-spark" aria-hidden="true">✦</span>
+            <span><strong>AI 검색 실험 · 5,000곡 대상</strong><small>STEP 9 표본만 유사도 순으로 검색합니다.</small></span>
+          </div>
+          <label class="field disabled-field">
+            <span>장르 필터</span>
+            <select disabled aria-label="AI 검색에서는 장르 필터를 지원하지 않음"><option>일반 검색 전용</option></select>
+          </label>
+          <label class="field disabled-field">
+            <span>정렬</span>
+            <select disabled aria-label="AI 검색은 코사인 유사도 순"><option>코사인 유사도 순</option></select>
+          </label>
+          <button class="search-button ai-search-button" type="submit" data-testid="search-submit">
+            <span data-search-button-label>AI 음악 찾기</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+        </div>
+        {% else %}
+        <div class="filter-grid">
+          <label class="field">
+            <span>장르</span>
+            <select name="genre" data-testid="genre-select">
+              <option value="">모든 장르</option>
+              {% for item in popular_genres %}<option value="{{ item }}" {% if genre == item %}selected{% endif %}>{{ item }}</option>{% endfor %}
+            </select>
+          </label>
+          <label class="field">
+            <span>정렬</span>
+            <select name="sort" data-testid="sort-select">
+              {% for value, option in sort_options.items() %}<option value="{{ value }}" {% if sort == value %}selected{% endif %}>{{ option[0] }}</option>{% endfor %}
+            </select>
+          </label>
+          <label class="toggle-field">
+            <input type="checkbox" name="ko" value="true" {% if ko %}checked{% endif %} data-testid="korean-filter">
+            <span class="toggle" aria-hidden="true"></span>
+            <span><strong>한국어 후보만</strong><small>텍스트 단서 기반</small></span>
+          </label>
+          <button class="search-button" type="submit" data-testid="search-submit">
+            <span data-search-button-label>음악 찾기</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+        </div>
+        {% endif %}
+      </form>
+
+      <div class="search-status" data-search-status data-server-state="{{ search_state }}" data-state="{{ search_state }}" role="status" aria-live="polite" {% if search_state == 'idle' %}hidden{% endif %}>
+        <span class="search-status-indicator" aria-hidden="true"></span>
+        <div>
+          <strong data-search-status-title>{% if search_state == 'complete' %}검색 완료{% elif search_state == 'empty' %}검색 결과 없음{% elif search_state == 'failure' %}검색 실패{% endif %}</strong>
+          <p data-search-status-detail>{% if search_state == 'complete' %}현재 페이지에 {{ songs|length }}곡을 표시했습니다.{% elif search_state == 'empty' %}조건에 맞는 곡을 찾지 못했습니다.{% elif search_state == 'failure' %}검색을 완료하지 못했습니다.{% endif %}</p>
+        </div>
+      </div>
+
+      {% if is_ai_mode %}
+      <div class="example-queries" aria-label="AI 검색 예시">
+        <span>이렇게 검색해 보세요</span>
+        {% set examples = [
+          '비 오는 밤 듣고 싶은 감성적인 피아노 음악',
+          '운동할 때 듣기 좋은 신나는 음악',
+          '조용한 카페에서 듣기 좋은 재즈',
+          '웅장하고 영화 같은 오케스트라 음악',
+          '신나는 여성 보컬 댄스 음악'
+        ] %}
+        {% for example in examples %}<a href="/?mode=ai&q={{ example|urlencode }}" class="chip ai-chip">{{ example }}</a>{% endfor %}
+      </div>
+      {% else %}
+      <div class="genre-chips" aria-label="인기 장르 빠른 선택">
+        <span>빠른 탐색</span>
+        {% for item in popular_genres[:8] %}<a href="/?genre={{ item|urlencode }}&sort={{ sort }}&mode=keyword" class="chip {% if genre == item %}active{% endif %}">{{ item }}</a>{% endfor %}
+      </div>
+      {% endif %}
+    </section>
+
+    <section class="results-section" id="results" aria-labelledby="results-title">
+      <div class="results-heading">
+        <div>
+          <p class="section-kicker">{% if is_ai_mode %}AI SEMANTIC · BETA{% else %}DISCOVER{% endif %}</p>
+          <h2 id="results-title">
+            {% if is_ai_mode %}{% if q %}AI 의미 검색 결과{% else %}자연어로 음악 찾기{% endif %}{% elif filters_active %}검색 결과{% else %}지금 발견할 음악{% endif %}
+          </h2>
+          {% if is_ai_mode %}
+          <p>페이지 {{ page }} · AI 검색 실험 5,000곡 대상{% if q %} · {{ "%.0f"|format(elapsed_ms) }}ms{% endif %}{% if ai_from_cache %} · 질의 캐시 재사용{% endif %}</p>
+          {% if ai_initialization_ms > 0 %}<p class="initialization-note">최초 모델 초기화 {{ "%.0f"|format(ai_initialization_ms) }}ms · 순수 검색 {{ "%.0f"|format(ai_search_ms) }}ms</p>{% endif %}
+          {% else %}
+          <p>페이지 {{ page }} · {{ "%.0f"|format(elapsed_ms) }}ms · 상태 충돌 곡 제외</p>
+          {% endif %}
+        </div>
+        {% if filters_active %}<a class="clear-link" href="/?mode={{ search_mode }}">검색 초기화</a>{% endif %}
+      </div>
+
+      {% if is_ai_mode %}
+      <div class="data-notice ai-notice" role="note">
+        <span class="notice-spark" aria-hidden="true">✦</span>
+        <span><strong>관련도는 코사인 유사도입니다.</strong> 음악 품질 점수, 정답 확률 또는 정확도가 아니며 실제 음원을 평가한 결과도 아닙니다.</span>
+      </div>
+      {% else %}
+      <div class="data-notice" role="note">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
+        <span>재생수와 좋아요는 수집 시점이 불명확한 과거 범위입니다. 링크 접근과 음악 이용 권한은 확인되지 않았습니다.</span>
+      </div>
+      {% endif %}
+
+      {% if ai_error %}
+      <div class="feature-error" role="alert" data-testid="ai-unavailable">
+        <span aria-hidden="true">!</span>
+        <div><strong>AI 의미 검색을 현재 사용할 수 없습니다.</strong><p>{{ ai_error }}</p><a href="/?mode=keyword">일반 검색 계속 사용하기 →</a></div>
+      </div>
+      {% endif %}
+      {% if search_error %}
+      <div class="feature-error" role="alert" data-testid="search-failure">
+        <span aria-hidden="true">!</span>
+        <div><strong>일반 검색을 완료하지 못했습니다.</strong><p>{{ search_error }}</p><a href="/?mode=keyword">검색 다시 시작하기 →</a></div>
+      </div>
+      {% endif %}
+
+      {% if songs %}
+      <div class="song-grid" data-testid="song-grid">
+        {% for song in songs %}
+        <article class="song-card {% if is_ai_mode %}semantic-card{% endif %}" data-song-id="{{ song.song_id }}">
+          <div class="cover" style="--hue: {{ song.art_hue }}; --hue-2: {{ song.art_hue_secondary }}">
+            <div class="cover-grid" aria-hidden="true"></div>
+            <span class="cover-initial" aria-hidden="true">{{ song.initial }}</span>
+            <span class="cover-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+            {% if is_ai_mode %}<span class="similarity-badge" title="품질이나 정확도가 아닌 코사인 유사도">유사도 {{ song.semantic_similarity_display }}</span>{% endif %}
+            {% if song.ko_candidate %}<span class="ko-badge">KO 후보</span>{% endif %}
+          </div>
+          <div class="card-body">
+            <div class="card-title-row">
+              <div>
+                <h3 title="{{ song.title }}">{{ song.title }}</h3>
+                <p title="{{ song.creator_name }}">{{ song.creator_name }}{% if song.creator_handle %} <span>@{{ song.creator_handle }}</span>{% endif %}</p>
+              </div>
+              <span class="permission-dot" title="권한 미확인" aria-label="권한 미확인"></span>
+            </div>
+
+            <div class="tag-list" aria-label="태그">
+              {% for tag in song.tags %}<span>{{ tag }}</span>{% endfor %}
+            </div>
+
+            {% if is_ai_mode %}
+            <div class="semantic-relevance" aria-label="AI 검색 관련도">
+              <span>AI 검색 순위 #{{ song.semantic_rank }}</span><strong>코사인 유사도 {{ song.semantic_similarity_display }}</strong>
+            </div>
+            {% endif %}
+
+            <div class="metrics">
+              <div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4v16l14-8z"/></svg><span>재생</span><strong>{{ song.play_range }}</strong></div>
+              <div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.35-7-10a4 4 0 0 1 7-2.65A4 4 0 0 1 19 10c0 5.65-7 10-7 10z"/></svg><span>좋아요</span><strong>{{ song.upvote_range }}</strong></div>
+            </div>
+
+            <a class="suno-link" href="{{ song.suno_url }}" target="_blank" rel="noopener noreferrer" aria-label="{{ song.title }} — Suno에서 듣기">
+              <span>Suno에서 듣기</span>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5h5v5M19 5l-9 9M18 13v6H5V6h6"/></svg>
+            </a>
+            <nav class="song-service-actions" aria-label="{{ song.title }} 활용">
+              <a href="/charts?song_id={{ song.song_id }}">평가하기</a><a href="/mentors?song_id={{ song.song_id }}">AI 멘토</a><a href="/dance?song_id={{ song.song_id }}">안무 만들기</a>
+            </nav>
+          </div>
+        </article>
+        {% endfor %}
+      </div>
+
+      <nav class="pagination" aria-label="검색 결과 페이지">
+        {% if has_previous %}<a href="{{ previous_url }}" rel="prev" data-testid="previous-page"><span>←</span> 이전</a>{% else %}<span class="disabled"><span>←</span> 이전</span>{% endif %}
+        <span class="page-number">{{ page }}</span>
+        {% if has_next %}<a href="{{ next_url }}" rel="next" data-testid="next-page">다음 <span>→</span></a>{% else %}<span class="disabled">다음 <span>→</span></span>{% endif %}
+      </nav>
+      {% elif not ai_error and not search_error %}
+      <div class="empty-state" data-testid="empty-state">
+        <div class="empty-icon" aria-hidden="true">{% if is_ai_mode %}✦{% else %}⌁{% endif %}</div>
+        {% if is_ai_mode and not q %}
+        <h3>어떤 음악을 찾고 있나요?</h3><p>분위기, 감정, 장르, 악기를 한 문장으로 설명해 보세요.</p><a href="/?mode=ai&q={{ '비 오는 밤 듣고 싶은 감성적인 피아노 음악'|urlencode }}">예시 검색 시작하기</a>
+        {% else %}
+        <h3>아직 이 조건의 음악을 찾지 못했어요</h3><p>{% if is_ai_mode %}다른 표현이나 더 짧은 문장으로 검색해 보세요.{% else %}검색어를 줄이거나 장르·한국어 필터를 바꿔보세요.{% endif %}</p><a href="/?mode={{ search_mode }}">검색 초기화</a>
+        {% endif %}
+      </div>
+      {% endif %}
+    </section>
+  </main>
+
+  <footer>
+    <div><strong>AI Music Scout</strong><span>Portfolio AI project</span></div>
+    <p>메타데이터 탐색용 로컬 MVP · 오디오 직접 재생 없음</p>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="로컬 생성형 LLM과 E5 의미 검색을 결합한 개인화 AI 음악 추천">
+  <title>나만의 AI 음악 추천 — AI Music Scout</title>
+  <link rel="icon" href="{{ url_for('static', path='/favicon.svg') }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ url_for('static', path='/styles.css') }}">
+  <script src="{{ url_for('static', path='/recommendation.js') }}" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#recommend-main">추천 입력으로 건너뛰기</a>
+  <div class="ambient ambient-one" aria-hidden="true"></div>
+  <div class="ambient ambient-two" aria-hidden="true"></div>
+  {% include '_site_header.html' %}
+
+  <main id="recommend-main" class="recommend-page">
+    <section class="recommend-hero">
+      <div class="eyebrow"><span class="pulse-dot"></span> LOCAL GENERATIVE AI · BETA</div>
+      <h1>말로 설명하면,<br><em>취향을 음악으로 연결해요.</em></h1>
+      <p>로컬 Qwen3가 취향을 구조화하고 E5가 5,000곡 실험 표본에서 후보를 찾습니다. 실제 DB 메타데이터로 근거를 검증한 뒤 추천합니다.</p>
+    </section>
+
+    <section class="recommend-workbench" aria-labelledby="preference-title">
+      <div class="recommend-scope" role="note">
+        <span aria-hidden="true">✦</span>
+        <div><strong>개인화 추천 실험 · 5,000곡 대상</strong><p>전체 414,029곡 대상 기능이 아닙니다. 실제 오디오를 분석하거나 음악 품질을 평가하지 않습니다.</p></div>
+      </div>
+      <div id="recommend-state" class="recommend-state" data-state="{% if recommendation_status.available %}idle{% else %}model-unavailable{% endif %}" role="status" aria-live="polite">
+        <span aria-hidden="true"></span>
+        <strong id="recommend-state-label">{% if recommendation_status.available %}입력 대기{% else %}모델 없음{% endif %}</strong>
+      </div>
+      <form id="recommend-form" data-testid="recommend-form" data-model-available="{{ 'true' if recommendation_status.available else 'false' }}">
+        <label for="preference" id="preference-title">어떤 음악을 좋아하고, 무엇을 피하고 싶나요?</label>
+        <textarea id="preference" name="preference" maxlength="{{ max_preference_length }}" rows="5" required data-testid="preference-input" placeholder="예: 퇴근하고 밤에 들을 잔잔한 피아노 음악이 좋아. 강렬한 록은 싫어."></textarea>
+        <div class="recommend-form-foot">
+          <span><b id="preference-count">0</b>/{{ max_preference_length }}자 · 입력 내용은 로컬 LLM에서만 처리됩니다.</span>
+          <button class="search-button recommend-submit" type="submit" data-testid="recommend-submit" {% if not recommendation_status.available %}disabled aria-disabled="true"{% endif %}><span>나만의 음악 추천받기</span><span aria-hidden="true">→</span></button>
+        </div>
+      </form>
+      <div class="recommend-examples" aria-label="추천 입력 예시">
+        <span>예시</span>
+        <button type="button" data-example="퇴근하고 밤에 들을 잔잔한 피아노 음악이 좋아. 강렬한 록은 싫어.">밤 · 피아노 · 록 제외</button>
+        <button type="button" data-example="운동할 때 에너지 넘치는 전자 음악을 듣고 싶어. 느리고 우울한 곡은 피하고 싶어.">운동 · 전자 음악</button>
+        <button type="button" data-example="조용한 카페에서 집중할 때 들을 가사 없는 재즈와 앰비언트 음악을 추천해 줘.">집중 · 재즈 · 연주곡</button>
+      </div>
+      <div id="recommend-unavailable" class="feature-error compact" role="status" data-testid="recommend-unavailable" {% if recommendation_status.available %}hidden{% endif %}>
+        <span aria-hidden="true">!</span><div><strong>현재 추천 모델이 실행 중이 아닙니다.</strong><p id="recommend-unavailable-detail">로컬 LLM 서버를 시작하면 사용할 수 있습니다. 기존 일반 검색과 AI 의미 검색은 정상 작동합니다.</p><div class="recommend-fallback-actions"><a href="/?mode=keyword">일반 검색으로 이동</a><a href="/?mode=ai">AI 의미 검색으로 이동</a></div></div>
+      </div>
+    </section>
+
+    <section id="recommend-progress" class="recommend-progress" hidden aria-live="polite">
+      <span class="recommend-spinner" aria-hidden="true"></span>
+      <div><strong>취향을 분석하고 있어요</strong><p>첫 실행은 로컬 모델 초기화 때문에 더 오래 걸릴 수 있습니다.</p></div>
+    </section>
+    <section id="recommend-error" class="feature-error" hidden role="alert"></section>
+
+    <section id="profile-section" class="profile-section" hidden aria-labelledby="profile-title">
+      <div class="results-heading"><div><p class="section-kicker">GENERATIVE AI ANALYSIS</p><h2 id="profile-title">LLM이 읽은 나의 취향</h2></div><button type="button" id="edit-preference" class="clear-link">조건 수정하기</button></div>
+      <div id="profile-grid" class="profile-grid"></div>
+    </section>
+
+    <section id="recommend-results" class="results-section recommend-results" hidden aria-labelledby="recommend-results-title">
+      <div class="results-heading"><div><p class="section-kicker">PERSONALIZED DISCOVERY</p><h2 id="recommend-results-title">나만을 위한 추천</h2><p id="recommend-meta"></p></div><button type="button" id="recommend-again" class="search-button small">다시 추천받기</button></div>
+      <div class="data-notice ai-notice"><span class="notice-spark" aria-hidden="true">✦</span><span><strong>추천 이유는 실제 제목·태그에 근거합니다.</strong> 관련도는 음악 품질, 정확도 또는 만족도 확률이 아닙니다.</span></div>
+      <div id="recommend-grid" class="song-grid"></div>
+    </section>
+  </main>
+  <footer><p>AI Music Scout · Portfolio AI project</p><p>로컬 실험 · 외부 AI API 미사용 · 음악 이용 권한 별도 확인 필요</p></footer>
+</body>
+</html>

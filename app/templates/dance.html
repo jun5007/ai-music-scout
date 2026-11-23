@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Dance Studio · AI Music Scout</title>
+  <link rel="stylesheet" href="/static/styles.css">
+  <script src="/static/studio.js" defer></script>
+</head>
+<body data-studio-page="dance">
+  {% include '_site_header.html' %}
+  <main class="studio-main">
+    <section class="studio-hero">
+      <p class="section-kicker">STEP 17 · VLM-READY PILOT</p>
+      <h1>동작 근거를 연결하는 <em>Dance Studio</em></h1>
+      <p>현재 실제 VLM은 실행되지 않았습니다. 메타데이터 모드와 명시적인 Mock VLM 테스트만 사용할 수 있으며, 비트 동기화도 확인되지 않았습니다.</p>
+    </section>
+
+    <section class="studio-panel vlm-status-panel">
+      <div><span class="status-pill status-offline">VLM 미로드</span><h2>{{ vlm_status.candidate_model }}</h2></div>
+      <p>{{ vlm_status.message }}</p>
+      <ul><li>모델 자동 다운로드: 차단</li><li>실제 영상 분석: 미실행</li><li>GPU 서버 검증: 대기</li></ul>
+    </section>
+
+    <section class="studio-panel">
+      <form id="dance-form" class="dance-tool-form">
+        {% set picker_id = 'dance-song' %}{% set picker_heading = '안무를 만들 음악 찾기' %}{% set picker_help = '선택한 곡의 제목과 태그를 8카운트 초안에 사용합니다.' %}{% include '_song_picker.html' %}
+        <label><span>안무 스타일</span><select name="style"><option value="easy">Easy Challenge</option><option value="kpop">K-pop</option><option value="hiphop">Hip-hop</option></select></label>
+        <label><span>난이도</span><select name="difficulty"><option value="easy">Easy</option><option value="medium">Medium</option></select></label>
+        <label><span>분석 방식</span><select name="analysis_mode"><option value="metadata">메타데이터 기반</option><option value="mock_vlm">Mock VLM 테스트</option><option value="actual_vlm" disabled>실제 VLM · GPU 대기</option></select></label>
+        <button data-requires-song{% if not selected_song %} disabled{% endif %}>8카운트 초안 만들기</button>
+      </form>
+      <p id="tool-status" role="status">실제 VLM이 실행되지 않은 상태를 정상 완료로 표시하지 않습니다.</p>
+      <p id="dance-song-meta" class="dance-song-meta" hidden></p>
+    </section>
+
+    <section id="vlm-result" class="studio-panel vlm-result" hidden>
+      <div class="panel-heading"><h2>영상 분석 근거</h2><span id="vlm-mode" class="status-pill"></span></div>
+      <p id="vlm-description"></p>
+      <dl><div><dt>신체 부위</dt><dd id="vlm-parts"></dd></div><div><dt>방향</dt><dd id="vlm-direction"></dd></div><div><dt>근거 종류</dt><dd id="vlm-evidence"></dd></div></dl>
+    </section>
+
+    <section class="dance-layout">
+      <div class="phone-preview"><div class="stick-figure"><i></i><b></b><span></span></div><strong id="dance-count">9:16 · 8-count</strong><small>MP4 인터페이스 준비 · 실제 VLM 영상 아님</small></div>
+      <div id="tool-results" class="dance-steps"></div>
+    </section>
+  </main>
+</body>
+</html>

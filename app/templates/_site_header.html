@@ -1,0 +1,45 @@
+{% set current_path = request.url.path %}
+{% set home_active = current_path == '/' and not request.query_params.get('q') and not request.query_params.get('mode') and request.query_params.get('view') != 'search' %}
+{% set search_active = current_path == '/' and not home_active %}
+{% set developer_active = current_path in ['/evaluate', '/player-pilot'] %}
+<script src="/static/navigation.js" defer></script>
+<header class="site-header" data-site-header>
+  <a class="brand" href="/" aria-label="AI Music Scout 홈">
+    <span class="brand-mark" aria-hidden="true">
+      <svg viewBox="0 0 32 32" role="img"><path d="M6 20.5c4.5 0 4.5-9 9-9s4.5 9 9 9M6 15c4.5 0 4.5-6 9-6s4.5 6 9 6"/></svg>
+    </span>
+    <span><strong>AI Music</strong> Scout</span>
+  </a>
+
+  <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-navigation" aria-label="전체 메뉴 열기" data-nav-toggle>
+    <span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span>
+  </button>
+
+  <div class="nav-backdrop" data-nav-backdrop hidden></div>
+  <div class="site-navigation" id="site-navigation" data-site-navigation>
+    <div class="nav-panel-heading">
+      <div><strong>서비스 메뉴</strong><small>AI Music Scout</small></div>
+      <button class="nav-close" type="button" aria-label="전체 메뉴 닫기" data-nav-close>×</button>
+    </div>
+
+    <nav class="primary-nav" aria-label="주요 서비스">
+      <a class="nav-link{% if home_active %} active{% endif %}" href="/"{% if home_active %} aria-current="page"{% endif %}>홈</a>
+      <a class="nav-link{% if search_active %} active{% endif %}" href="/?view=search#search"{% if search_active %} aria-current="page"{% endif %}>음악 검색</a>
+      <a class="nav-link{% if current_path == '/recommend' %} active{% endif %}" href="/recommend"{% if current_path == '/recommend' %} aria-current="page"{% endif %}>AI 맞춤 추천</a>
+      <a class="nav-link{% if current_path == '/charts' %} active{% endif %}" href="/charts"{% if current_path == '/charts' %} aria-current="page"{% endif %}>숨은 명곡</a>
+      <a class="nav-link{% if current_path == '/battle' %} active{% endif %}" href="/battle"{% if current_path == '/battle' %} aria-current="page"{% endif %}>블라인드 배틀</a>
+      <a class="nav-link{% if current_path == '/mentors' %} active{% endif %}" href="/mentors"{% if current_path == '/mentors' %} aria-current="page"{% endif %}>AI 멘토</a>
+      <a class="nav-link{% if current_path == '/dance' %} active{% endif %}" href="/dance"{% if current_path == '/dance' %} aria-current="page"{% endif %}>Dance Studio</a>
+      <a class="nav-link{% if current_path == '/my-music' %} active{% endif %}" href="/my-music"{% if current_path == '/my-music' %} aria-current="page"{% endif %}>내 음악</a>
+    </nav>
+
+    <details class="developer-nav{% if developer_active %} active{% endif %}" data-developer-menu{% if developer_active %} open{% endif %}>
+      <summary{% if developer_active %} aria-current="page"{% endif %}>개발자 실험실 <span aria-hidden="true">⌄</span></summary>
+      <div class="developer-menu" aria-label="개발자 및 실험 기능">
+        <p><strong>로컬 실험 기능</strong><small>일반 사용자 기능이 아니며 외부 공개 시 별도 접근 제한이 필요합니다.</small></p>
+        <a href="/evaluate"{% if current_path == '/evaluate' %} class="active" aria-current="page"{% endif %}>검색 품질 평가</a>
+        <a href="/player-pilot"{% if current_path == '/player-pilot' %} class="active" aria-current="page"{% endif %}>내부 플레이어</a>
+      </div>
+    </details>
+  </div>
+</header>

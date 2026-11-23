@@ -1,0 +1,16 @@
+<section class="song-picker" data-song-picker data-selected-song-id="{{ selected_song.song_id if selected_song else '' }}">
+  <div class="song-picker-heading"><div><p class="section-kicker">공통 음악 선택</p><h3>{{ picker_heading }}</h3><p>{{ picker_help }}</p></div></div>
+  <div class="song-picker-search">
+    <label for="{{ picker_id }}-query">곡 제목·창작자·태그 검색</label>
+    <div><input id="{{ picker_id }}-query" type="search" maxlength="100" autocomplete="off" placeholder="예: piano, jazz, 감성 발라드" data-song-picker-query><button type="button" data-song-picker-search>곡 찾기</button></div>
+  </div>
+  <p class="song-picker-status" role="status" aria-live="polite" data-song-picker-status>{% if selection_error %}{{ selection_error }}{% elif selected_song %}선택한 곡을 확인해 주세요.{% else %}두 글자 이상 입력하면 최대 8곡을 보여드립니다.{% endif %}</p>
+  <div class="song-picker-results" role="listbox" aria-label="음악 검색 결과" data-song-picker-results hidden></div>
+  <article class="selected-song" data-selected-song{% if not selected_song %} hidden{% endif %}>
+    <div><span class="selected-song-label">현재 선택</span><strong data-selected-title>{{ selected_song.title if selected_song else '' }}</strong><small data-selected-creator>{% if selected_song %}{{ selected_song.creator_name }}{% endif %}</small><p data-selected-tags>{% if selected_song %}{{ selected_song.tags|join(', ') if selected_song.tags else '태그 미확인' }}{% endif %}</p></div>
+    <button type="button" class="secondary-button" data-song-picker-change>다른 곡 선택</button>
+    <nav class="selected-song-actions" aria-label="선택한 곡으로 이동"><a data-song-action="charts" href="{% if selected_song %}/charts?song_id={{ selected_song.song_id }}{% else %}/charts{% endif %}">평가하기</a><a data-song-action="mentors" href="{% if selected_song %}/mentors?song_id={{ selected_song.song_id }}{% else %}/mentors{% endif %}">AI 멘토</a><a data-song-action="dance" href="{% if selected_song %}/dance?song_id={{ selected_song.song_id }}{% else %}/dance{% endif %}">안무 만들기</a></nav>
+  </article>
+  <input type="hidden" name="song_id" value="{{ selected_song.song_id if selected_song else '' }}" data-song-picker-value>
+</section>
+<script src="/static/song_picker.js" defer></script>

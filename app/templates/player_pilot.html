@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="자체 제작 테스트 오디오를 사용하는 로컬 내부 청취 파일럿">
+  <title>내부 청취 플레이어 — AI Music Scout</title>
+  <link rel="icon" href="{{ url_for('static', path='/favicon.svg') }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ url_for('static', path='/styles.css') }}">
+  {% if pilot.active %}<script src="{{ pilot.widget_api_url }}" defer></script>{% endif %}
+  <script src="{{ url_for('static', path='/player_pilot.js') }}" defer></script>
+</head>
+<body class="pilot-page">
+  <a class="skip-link" href="#pilot-content">파일럿 내용으로 건너뛰기</a>
+  <div class="ambient ambient-one" aria-hidden="true"></div>
+  <div class="ambient ambient-two" aria-hidden="true"></div>
+
+  {% include '_site_header.html' %}
+
+  <main class="pilot-main" id="pilot-content" data-player-pilot data-active="{{ 'true' if pilot.active else 'false' }}">
+    <section class="pilot-hero">
+      <div class="eyebrow"><span class="pulse-dot"></span> STEP 13 · LOCAL AUDIO PILOT</div>
+      <h1>사이트를 떠나지 않고<br><em>듣고, 확인하고, 평가합니다.</em></h1>
+      <p>외부 음원 없이 Python 표준 라이브러리로 만든 프로젝트 소유 데모를 사용합니다. 실제 AI 생성 음악이 아니며 Suno 카탈로그와 검색 품질 지표에 포함되지 않습니다.</p>
+    </section>
+
+    {% if local_demo.allowed %}
+    <section class="pilot-player local-audio-player" aria-labelledby="local-demo-title" data-local-audio-pilot data-demo-id="{{ local_demo.id }}">
+      <div class="pilot-track-heading">
+        <div><p class="section-kicker">PROJECT-OWNED DEMO · 20 SECONDS</p><h2 id="local-demo-title">{{ local_demo.title }}</h2><p>{{ local_demo.creator }}</p></div>
+        <span class="source-badge">자체 제작 · 카탈로그 분리</span>
+      </div>
+      <div class="demo-notice"><strong>기술 검증용 사운드</strong><span>{{ local_demo.notice }}</span></div>
+      <audio id="local-demo-audio" preload="metadata" src="{{ local_demo.static_url }}"></audio>
+      <div class="audio-status" data-audio-status role="status">재생 준비 중입니다…</div>
+      <div class="pilot-controls local-controls" aria-label="로컬 테스트 오디오 제어">
+        <button type="button" data-audio-play disabled>▶ 재생</button>
+        <button type="button" data-audio-pause disabled>Ⅱ 일시정지</button>
+        <div>
+          <span><span data-audio-current>0:00</span> / <span data-audio-duration>0:20</span></span>
+          <input type="range" min="0" max="1000" value="0" step="1" data-audio-progress aria-label="재생 위치">
+          <span data-audio-phase>자동 재생 안 함</span>
+        </div>
+      </div>
+      <div class="listening-check">
+        <label><input type="checkbox" data-demo-listened disabled> <span>들어봤음</span></label>
+        <p>직접 들어본 뒤 체크하세요. 재생 버튼 클릭만으로 자동 체크하지 않습니다.</p>
+      </div>
+      <fieldset class="pilot-rating" data-demo-rating-field disabled>
+        <legend>이 테스트 사운드가 현재 청취 테스트 의도에 얼마나 맞나요?</legend>
+        {% for value, label in [(3, '매우 관련 있음'), (2, '관련 있음'), (1, '일부 관련 있음'), (0, '관련 없음'), ('unjudgeable', '판단 불가')] %}
+        <button type="button" data-demo-rating="{{ value }}" aria-pressed="false" disabled>{{ '?' if value == 'unjudgeable' else value }}<small>{{ label }}</small></button>
+        {% endfor %}
+      </fieldset>
+      <p class="pilot-save-status" data-demo-save-status>재생 → 들어봤음 → 평가 순서로 진행하세요. STEP 13 데모 상태는 이 브라우저에만 별도 저장됩니다.</p>
+    </section>
+    {% else %}
+    <section class="pilot-gate" aria-labelledby="local-demo-blocked"><div class="gate-icon" aria-hidden="true">⚠</div><div><p class="section-kicker">LOCAL DEMO BLOCKED</p><h2 id="local-demo-blocked">로컬 데모를 안전하게 불러올 수 없습니다.</h2></div><ul>{% for blocker in local_demo.blockers %}<li>{{ blocker }}</li>{% endfor %}</ul></section>
+    {% endif %}
+
+    <section class="pilot-divider"><span>향후 실제 허가 음악 연결 영역</span></section>
+
+    {% if not pilot.active %}
+    <section class="pilot-gate" aria-labelledby="pilot-gate-title">
+      <div class="gate-icon" aria-hidden="true">🔒</div>
+      <div>
+        <p class="section-kicker">SOUNDCLOUD PERMISSION GATE</p>
+        <h2 id="pilot-gate-title">SoundCloud 플레이어는 안전하게 비활성화되어 있습니다.</h2>
+        <p>사용자가 직접 제공하고 이용을 승인한 실제 SoundCloud AI 음악이 아직 없습니다. 임의의 곡을 검색하거나 대신 삽입하지 않았습니다.</p>
+      </div>
+      <ul>{% for blocker in pilot.blockers %}<li>{{ blocker }}</li>{% endfor %}</ul>
+      <div class="gate-next"><strong>활성화에 필요한 자료</strong><span>공개 곡 URL · 곡명과 창작자 · AI 생성 확인 · 창작자 허가 · SoundCloud Embed 허용 화면 또는 코드</span></div>
+    </section>
+    {% else %}
+    <section class="pilot-player" aria-labelledby="pilot-track-title">
+      <div class="pilot-track-heading">
+        <div><p class="section-kicker">AUTHORIZED PILOT · ONE TRACK</p><h2 id="pilot-track-title">{{ pilot.title }}</h2><p>{{ pilot.creator }}</p></div>
+        <a href="{{ pilot.track_url }}" target="_blank" rel="noopener noreferrer">SoundCloud 원본 ↗</a>
+      </div>
+      <div class="widget-shell" data-widget-shell>
+        <iframe id="soundcloud-widget" title="{{ pilot.title }} SoundCloud 공식 플레이어" width="100%" height="166" scrolling="no" frameborder="no" allow="autoplay" src="{{ pilot.embed_url }}"></iframe>
+        <div class="widget-status" data-widget-status role="status">공식 플레이어를 불러오는 중입니다…</div>
+      </div>
+      <div class="pilot-controls" aria-label="SoundCloud 공식 플레이어 제어">
+        <button type="button" data-widget-play disabled>▶ 재생</button>
+        <button type="button" data-widget-pause disabled>Ⅱ 일시정지</button>
+        <div><span data-widget-position>0:00</span><i><b data-widget-progress></b></i><span>20~30초 정도 들은 뒤 평가하세요.</span></div>
+      </div>
+      <fieldset class="pilot-rating">
+        <legend>이 음악이 추천 의도와 내 취향에 얼마나 맞나요?</legend>
+        {% for value, label in [(3, '매우 관련 있음'), (2, '관련 있음'), (1, '일부 관련 있음'), (0, '관련 없음'), ('unjudgeable', '판단 불가')] %}
+        <button type="button" data-pilot-rating="{{ value }}" aria-pressed="false">{{ '?' if value == 'unjudgeable' else value }}<small>{{ label }}</small></button>
+        {% endfor %}
+      </fieldset>
+      <p class="pilot-save-status" data-pilot-save-status>평가 선택은 STEP 12 파일럿용 브라우저 저장소에만 보관되며 기존 49곡 평가와 섞이지 않습니다.</p>
+    </section>
+    {% endif %}
+
+    <section class="pilot-principles">
+      <article><span>01</span><h3>데모 분리</h3><p>자체 테스트 오디오는 Suno 카탈로그와 평가 지표에 넣지 않습니다.</p></article>
+      <article><span>02</span><h3>허가 증빙</h3><p>실제 음악은 재생 허가와 증빙이 모두 있을 때만 활성화합니다.</p></article>
+      <article><span>03</span><h3>소스별 재생</h3><p>자체 허가 파일과 SoundCloud 공식 Widget을 명확히 구분합니다.</p></article>
+    </section>
+  </main>
+
+  <footer><div><strong>AI Music Scout</strong><span>STEP 13 내부 청취 파일럿</span></div><p>LOCAL_ONLY · PROJECT-OWNED DEMO</p></footer>
+</body>
+</html>

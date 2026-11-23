@@ -1,0 +1,6 @@
+# STEP 9 semantic-search pilot (versions measured on the Windows pilot machine)
+numpy==2.1.3
+psutil==5.9.0
+sentence-transformers==6.2.0
+torch==2.11.0
+transformers==5.22.1

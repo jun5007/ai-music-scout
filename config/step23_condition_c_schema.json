@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AI Music Scout STEP 23 Condition C Results",
+  "type": "object",
+  "required": ["schema_version", "condition", "sample_sha256", "embedding_sha256", "model", "queries"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {"const": 1},
+    "condition": {"const": "C"},
+    "sample_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "embedding_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "model": {
+      "type": "object",
+      "required": ["id", "revision"],
+      "properties": {"id": {"type": "string"}, "revision": {"type": "string"}},
+      "additionalProperties": true
+    },
+    "queries": {
+      "type": "array",
+      "minItems": 30,
+      "maxItems": 30,
+      "items": {
+        "type": "object",
+        "required": ["query_id", "query", "taste_profile", "retrieval_query", "results", "timing_ms"],
+        "additionalProperties": false,
+        "properties": {
+          "query_id": {"type": "string"},
+          "query": {"type": "string"},
+          "taste_profile": {"type": "object"},
+          "retrieval_query": {"type": "string"},
+          "timing_ms": {"type": "object"},
+          "results": {
+            "type": "array",
+            "minItems": 5,
+            "maxItems": 5,
+            "items": {
+              "type": "object",
+              "required": ["song_id", "rank", "personalized_score", "recommendation_reason", "evidence_terms"],
+              "properties": {
+                "song_id": {"type": "string", "format": "uuid"},
+                "rank": {"type": "integer", "minimum": 1, "maximum": 5},
+                "personalized_score": {"type": "number"},
+                "recommendation_reason": {"type": "string"},
+                "evidence_terms": {"type": "array", "items": {"type": "string"}}
+              },
+              "additionalProperties": false
+            }
+          }
+        }
+      }
+    }
+  }
+}
