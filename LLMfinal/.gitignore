@@ -1,0 +1,35 @@
+# Secrets and local state
+.env
+.env.*
+!.env.example
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.cache/
+
+# Data, models and generated artifacts are intentionally excluded.
+data/
+tools/
+outputs/
+artifacts/
+*.sqlite
+*.sqlite-*
+*.gguf
+*.partial
+*.npy
+*.jsonl
+*.jsonl.zst
+*.wav
+*.mp3
+*.mp4
+*.log
+*.pid
+
+# Local experiment bundles and IDE/agent state
+reports/
+.codex/
+.agents/
+.vscode/
+.idea/
+

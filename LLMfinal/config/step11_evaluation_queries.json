@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "seed": 20261116,
+  "scope": "STEP 9 fixed 5,000-song sample",
+  "queries": [
+    {
+      "id": "q01_hiphop",
+      "query": "신나는 힙합과 랩 음악",
+      "type": "단순 장르 검색",
+      "selection_reason": "힙합·랩이라는 명시적 장르 의도가 있어 기본 장르 검색을 비교할 수 있다.",
+      "keyword_terms": ["hip hop", "hip-hop", "hiphop", "rap", "trap", "힙합", "랩"]
+    },
+    {
+      "id": "q02_dreamy_night",
+      "query": "밤에 혼자 듣는 몽환적인 음악",
+      "type": "분위기·감정 검색",
+      "selection_reason": "장르보다 밤·몽환·고독이라는 추상적인 분위기 이해가 중요하다.",
+      "keyword_terms": ["dreamy", "dream", "ethereal", "ambient", "night", "atmospheric", "몽환", "밤"]
+    },
+    {
+      "id": "q03_workout_rock",
+      "query": "운동할 때 듣기 좋은 강렬한 록",
+      "type": "장르와 상황 결합 검색",
+      "selection_reason": "록 장르와 운동 상황을 결합하며 STEP 9에서 명시적 근거가 약했던 질의다.",
+      "keyword_terms": ["rock", "hard rock", "energetic", "power", "guitar", "workout", "록", "운동", "강렬"]
+    },
+    {
+      "id": "q04_cinematic_orchestra",
+      "query": "영화 예고편 같은 웅장한 오케스트라 음악",
+      "type": "한국어 질의와 영어 태그 연결",
+      "selection_reason": "한국어 상황 설명을 cinematic·orchestral 등 영어 태그와 연결하는 능력을 비교한다.",
+      "keyword_terms": ["orchestral", "orchestra", "cinematic", "epic", "symphonic", "trailer", "오케스트라", "영화", "웅장"]
+    },
+    {
+      "id": "q05_korean_fusion",
+      "query": "한국 전통 악기와 현대 음악이 섞인 퓨전",
+      "type": "기존 난이도 높은 검색",
+      "selection_reason": "국악·전통 악기·현대 퓨전 단서가 함께 필요하며 STEP 9에서 근거가 약했다.",
+      "keyword_terms": ["korean", "traditional", "gugak", "gayageum", "fusion", "국악", "가야금", "전통", "퓨전"]
+    }
+  ]
+}

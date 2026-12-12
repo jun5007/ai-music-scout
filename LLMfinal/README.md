@@ -1,0 +1,122 @@
+# AI Music Scout
+
+근거가 확인되는 음악 메타데이터 검색과 자연어 취향 추천을 결합한 로컬 AI 음악 발견 서비스입니다.
+
+> 이 저장소는 공개 포트폴리오용 export입니다. 실제 데이터, 모델 가중치, 음원, 임베딩, 사용자 평가와 학교 서버 설정은 포함하지 않습니다. 프로젝트 소스는 MIT License로 공개합니다.
+
+## 해결하려는 문제
+
+일반 키워드 검색은 “비 오는 밤에 듣는 잔잔한 피아노”처럼 상황·분위기·악기가 섞인 한국어 취향을 놓치기 쉽습니다. 반대로 LLM에 곡 선택과 설명을 모두 맡기면 존재하지 않는 곡 ID나 근거를 만들 수 있습니다.
+
+AI Music Scout는 역할을 분리합니다.
+
+```text
+자연어 취향
+  → Qwen3: 선호·제외 조건을 구조화
+  → multilingual-E5: 제목·태그 기반 후보 검색
+  → Python: 실제 ID 검증, 제외 조건 적용, 다양성 재순위화
+  → Qwen3 또는 안전 fallback: 검증된 메타데이터 근거 설명
+  → FastAPI 웹 UI
+```
+
+LLM과 임베딩 모델은 후보 이해와 표현을 돕지만, 최종 곡 ID·순위·충돌 조건은 Python이 검증합니다.
+
+## 구현 범위
+
+- 414,737곡 메타데이터 카탈로그 구축 파이프라인
+- 상태 충돌 708곡을 제외한 414,029곡 일반 검색 설계
+- `multilingual-e5-small` 5,000곡·384차원 의미 검색 파일럿
+- Qwen3-4B 취향 JSON 구조화와 근거 설명
+- 비선호 조건, 실제 ID, 태그 근거, 설명 출처 검증
+- FastAPI/Jinja2 검색·추천 UI와 반응형 내비게이션
+- rules/mock/실제 모델 결과를 구분하는 fallback 구조
+- 전체 원본 프로젝트 자동 테스트 161개
+
+차트, 블라인드 배틀, AI 멘토, Dance Studio와 VLM 입력 계약은 파일럿입니다. 실제 음질·가창·오디오 분석이나 VLM 영상 추론을 완료했다고 주장하지 않습니다.
+
+## 실제 측정 결과
+
+| 항목 | 조건 | 관찰 결과 | 제한 |
+|---|---|---:|---|
+| E5 임베딩 | 5,000곡, 384차원, Windows CPU | 326.476초, 15.315곡/초 | 단일 실행 |
+| 검색 비교 | 동일 5,000곡, 30질의 | 키워드 73.903ms / E5 128.032ms 중앙값 | 사람 정확도 없음 |
+| GPU 추천 | Qwen3-4B + E5 + FastAPI | 3개 취향 시나리오, 18곡 | 통제 반복 실험 아님 |
+| 규칙 검증 | STEP 26 | 필수 8/8, 세부 34/34, 순위 정책 5/5 | 실제 GPU 개선 재검증 전 |
+| 회귀 테스트 | 원본 로컬 프로젝트 | 161 PASS | 공개 demo와 데이터 범위가 다름 |
+
+위 수치는 기존 프로젝트 실험 기록이며 이 export 생성 시 새로 측정한 모델 성능이 아닙니다.
+
+## 공개 합성 demo 실행
+
+Python 3.13 기준입니다. 먼저 이 저장소의 루트에서 실행합니다.
+
+Windows PowerShell:
+
+```powershell
+python --version  # Python 3.13 확인
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python scripts/create_demo_fixture.py
+python scripts/run_demo.py
+```
+
+Linux/macOS:
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python scripts/create_demo_fixture.py
+python scripts/run_demo.py
+```
+
+브라우저에서 `http://127.0.0.1:8000`을 엽니다. demo는 합성 곡 60개만 사용하고 외부 음악이나 모델을 다운로드하지 않습니다. 의미 검색과 Qwen3는 별도 데이터·모델이 없으면 비활성 또는 안전 fallback 상태입니다. 실행 중 생성되는 `data/demo/*.sqlite`는 로컬 생성물이며 `.gitignore`에 의해 Git에서 제외됩니다.
+
+공개 demo smoke test:
+
+```bash
+python -m pytest tests/test_public_demo.py -q
+```
+
+원본 161개 테스트 중 일부는 비공개 414,737곡 카탈로그와 5,000곡 임베딩을 요구하므로 clean export에서 그대로 실행할 수 없습니다. 이를 demo 테스트 성공으로 대체해 전체 원본 테스트가 재현됐다고 주장하지 않습니다.
+
+## 실제 데이터·모델을 연결하는 방법
+
+- 카탈로그: `AI_MUSIC_SCOUT_DB`
+- 검색 인덱스: `AI_MUSIC_SCOUT_SEARCH_DB`
+- 의미 검색 산출물: `AI_MUSIC_SCOUT_SEMANTIC_DIR`
+- 로컬 LLM endpoint: `AI_MUSIC_SCOUT_LLM_BASE_URL`
+
+실제 값은 `.env`나 프로세스 환경변수로만 설정합니다. DB, 임베딩, GGUF와 모델 cache는 Git에 추가하지 않습니다.
+
+## 데이터와 라이선스 경계
+
+- 외부 음악 메타데이터와 파생 DB는 재배포하지 않습니다.
+- 음원·가사·외부 URL은 demo에 포함하지 않습니다.
+- 모든 원본 카탈로그 곡의 사용 권한은 `unverified`였으며 URL 존재는 재사용 허가가 아닙니다.
+- `intfloat/multilingual-e5-small`: 모델 카드 기준 MIT.
+- Qwen3-4B GGUF: 가중치 미포함. 공식 모델 저장소와 라이선스를 별도 확인해야 합니다.
+- 이 프로젝트에서 작성한 소스는 저장소의 [MIT License](LICENSE)를 따릅니다. 외부 모델·도구·데이터에는 각 원 저작자의 라이선스가 별도로 적용됩니다.
+
+## 문서
+
+- [아키텍처](docs/ARCHITECTURE.md)
+- [실험 결과](docs/EXPERIMENT_RESULTS.md)
+- [현재 상태](docs/PROJECT_STATUS.md)
+- [회고](docs/PROJECT_RETROSPECTIVE.md)
+- [재현과 공개 경계](docs/REPRODUCIBILITY.md)
+
+## 알려진 한계
+
+- 사람 관련도 라벨이 없어 Precision@5·nDCG@5는 미측정입니다.
+- 전체 414,737곡 임베딩은 생성하지 않았습니다.
+- 실제 음악을 재생·분석하거나 음질을 평가하지 않았습니다.
+- STEP 26 변경 후 실제 GPU 모델 품질 재검증이 남아 있습니다.
+- 사용자 인증과 프로덕션 서비스 배포는 구현하지 않았습니다.
+- 공개용 합성 demo는 실제 프로젝트 데이터 규모나 모델 품질을 재현하지 않습니다.
+
+## 스크린샷 상태
+
+기존 UI 스크린샷에는 제3자 곡 메타데이터와 학교 표기가 포함돼 이번 export에서 제외했습니다. 합성 demo 화면을 별도로 촬영·검토한 뒤 `docs/assets/`에 추가하는 것이 다음 공개 준비 단계입니다.
+

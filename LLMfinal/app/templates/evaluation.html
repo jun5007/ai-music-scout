@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="AI Music Scout 검색 결과 메타데이터 및 청취 관련성 평가">
+  <title>검색 품질 평가 — AI Music Scout</title>
+  <link rel="icon" href="{{ url_for('static', path='/favicon.svg') }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ url_for('static', path='/styles.css') }}">
+  <script src="{{ url_for('static', path='/app.js') }}" defer></script>
+</head>
+<body class="evaluation-page">
+  <a class="skip-link" href="#evaluation-candidates">평가 후보로 건너뛰기</a>
+  <div class="ambient ambient-one" aria-hidden="true"></div>
+  <div class="ambient ambient-two" aria-hidden="true"></div>
+
+  {% include '_site_header.html' %}
+
+  <main class="evaluation-main" data-evaluation-app {% if current %}data-query-id="{{ current.id }}" data-next-url="/evaluate?query_id={{ next_id }}"{% endif %}>
+    <section class="evaluation-hero">
+      <div class="eyebrow"><span class="pulse-dot"></span> STEP 11 · HUMAN EVALUATION</div>
+      <h1>검색 결과를<br><em>같은 기준으로 평가하세요.</em></h1>
+      <p>두 검색 방식은 동일한 STEP 9의 5,000곡만 사용합니다. Suno 원본 페이지에서 20~30초 정도 듣고, 검색 의도와 내 취향에 얼마나 맞는지 평가하세요.</p>
+    </section>
+
+    <section class="evaluation-guide" aria-labelledby="guide-title">
+      <div><p class="section-kicker">RATING GUIDE</p><h2 id="guide-title">메타데이터·청취 평가</h2></div>
+      <div class="rubric-grid">
+        <span><b>3</b><small>매우 관련 있음</small></span><span><b>2</b><small>관련 있음</small></span><span><b>1</b><small>일부 관련 있음</small></span><span><b>0</b><small>관련 없음</small></span><span><b>?</b><small>판단 불가</small></span>
+      </div>
+      <div class="evaluation-boundary">
+        <p><strong>메타데이터 평가</strong> 듣지 않았다면 제목·태그만으로 판단한 점수로 저장됩니다.</p>
+        <p><strong>청취 평가</strong> Suno 원본 페이지에서 직접 들은 뒤 ‘들어봤음’을 체크한 숫자 점수만 청취 기반 지표에 포함됩니다.</p>
+        <p>링크 클릭만으로 청취했다고 간주하지 않습니다. 곡이 열리지 않으면 ‘재생 불가’를 표시하고 억지로 점수를 입력하지 마세요.</p>
+      </div>
+    </section>
+
+    {% if evaluation_error %}
+    <div class="feature-error" role="alert"><span>!</span><div><strong>평가 시스템을 준비할 수 없습니다.</strong><p>{{ evaluation_error }}</p><a href="/">검색 화면으로 돌아가기 →</a></div></div>
+    {% elif current %}
+    <section class="evaluation-progress" aria-label="평가 진행 상황">
+      <div class="progress-copy"><strong>{{ overview.rated }} / {{ overview.candidate_count }}</strong><span>점수 평가 · 청취 {{ overview.listened }} · 재생 불가 {{ overview.unavailable }}</span></div>
+      <div class="progress-track"><i style="width: {{ (overview.rated / overview.candidate_count * 100) if overview.candidate_count else 0 }}%"></i></div>
+      <a href="/api/evaluation/metrics" target="_blank" rel="noopener">완료 지표 JSON</a>
+    </section>
+
+    <nav class="query-tabs" aria-label="평가 질의 선택">
+      {% for item in overview.queries %}
+      <a href="/evaluate?query_id={{ item.id }}" class="{% if item.id == current.id %}active{% endif %} {% if item.complete %}complete{% endif %}">
+        <span>Q{{ loop.index }}</span><small>{{ item.rated }}/{{ item.candidate_count }}</small>
+      </a>
+      {% endfor %}
+    </nav>
+
+    <section class="query-panel" aria-labelledby="evaluation-query">
+      <div class="query-heading">
+        <div><p class="section-kicker">{{ current.type }}</p><h2 id="evaluation-query">“{{ current.query }}”</h2></div>
+        <span>{{ current.candidate_count }}개 중복 제거 후보 · 고정 순서</span>
+      </div>
+
+      <div class="blind-notice" role="note"><span aria-hidden="true">◉</span><p><strong>검색 방식 블라인드</strong> Suno 페이지에는 제목·창작자·인기도가 보일 수 있으므로 완전한 블라인드 청취 평가는 아닙니다. 검색 방식과 원래 순위는 계속 숨깁니다.</p></div>
+
+      <div class="evaluation-candidates" id="evaluation-candidates">
+        {% for song in current.candidates %}
+        <article class="evaluation-card" data-rating-card data-song-id="{{ song.song_id }}" {% if song.rating is not none %}data-current-rating="{{ song.rating }}"{% endif %}>
+          <div class="candidate-number" aria-hidden="true">{{ "%02d"|format(loop.index) }}</div>
+          <div class="candidate-meta">
+            <h3>{{ song.title }}</h3>
+            <p>{{ song.tags }}</p>
+            <div class="listening-row">
+              {% if song.playback.url %}
+              <a class="listen-link" href="{{ song.playback.url }}" target="_blank" rel="noopener noreferrer" data-listen-link>🎧 Suno에서 듣기</a>
+              {% else %}
+              <span class="listen-link disabled" role="status">링크 사용 불가</span><small>{{ song.playback.error }}</small>
+              {% endif %}
+              <label class="listening-check"><input type="checkbox" data-listened-checkbox {% if song.listened %}checked{% endif %}> <span>들어봤음</span></label>
+              <label class="listening-check unavailable"><input type="checkbox" data-unavailable-checkbox {% if song.playback_status == 'unavailable' %}checked{% endif %}> <span>재생 불가</span></label>
+            </div>
+          </div>
+          <fieldset class="rating-control">
+            <legend class="sr-only">{{ song.title }} 검색 의도 및 취향 관련성 평가</legend>
+            {% for value, label in [(3, '매우 관련'), (2, '관련'), (1, '일부 관련'), (0, '관련 없음'), ('unjudgeable', '판단 불가')] %}
+            <button type="button" data-rating-value="{{ value }}" aria-pressed="{{ 'true' if song.rating == value else 'false' }}" class="{% if song.rating == value %}selected{% endif %}" title="{{ label }}">{{ '?' if value == 'unjudgeable' else value }}</button>
+            {% endfor %}
+          </fieldset>
+        </article>
+        {% endfor %}
+      </div>
+
+      <div class="evaluation-actions">
+        <a href="/evaluate?query_id={{ previous_id }}">← 이전 질의</a>
+        <div><p data-save-status role="status">선택한 평가는 이 기기에만 저장됩니다.</p><button type="button" class="save-evaluation" data-save-evaluation>저장하고 다음 질의 →</button></div>
+      </div>
+    </section>
+
+    <section class="metrics-preview" aria-labelledby="metrics-title">
+      <div><p class="section-kicker">MEASUREMENT</p><h2 id="metrics-title">정량 지표 상태</h2></div>
+      <p>청취 기반 지표는 두 방식의 Top-5가 모두 ‘들어봤음’과 숫자 점수를 받은 질의만 계산합니다. 미평가·판단 불가·재생 불가는 0점으로 바꾸지 않습니다.</p>
+      <strong>청취 {{ metrics.listening_completed_query_comparisons }} / {{ metrics.total_queries }} · 메타데이터 {{ metrics.metadata_completed_query_comparisons }} / {{ metrics.total_queries }}</strong>
+    </section>
+    {% endif %}
+  </main>
+
+  <footer><div><strong>AI Music Scout</strong><span>STEP 11 검색 품질 평가</span></div><p>로컬 익명 저장 · Suno 원본 페이지 청취</p></footer>
+</body>
+</html>
