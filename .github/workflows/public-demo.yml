@@ -1,0 +1,28 @@
+name: Public demo smoke test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  public-demo:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - name: Install public demo requirements
+        run: python -m pip install --upgrade pip && python -m pip install -r requirements.txt
+      - name: Run synthetic public demo smoke test
+        run: python -m pytest tests/test_public_demo.py -q
