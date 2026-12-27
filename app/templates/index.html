@@ -20,12 +20,12 @@
     <section class="hero" aria-labelledby="hero-title">
       <div class="eyebrow"><span class="pulse-dot"></span> 로컬 메타데이터 탐색 MVP</div>
       <h1 id="hero-title">다음 최애곡은,<br><em>아직 아무도 모를지도.</em></h1>
-      <p class="hero-copy">수십만 곡의 AI 음악을 키워드로 탐색하거나, 원하는 분위기와 감정을 자연어로 설명해 새로운 음악을 발견해 보세요.</p>
+      <p class="hero-copy">등록된 AI 음악을 키워드로 탐색하거나, 원하는 분위기와 감정을 자연어로 설명해 새로운 음악을 발견해 보세요.</p>
 
       <div class="stat-row" aria-label="카탈로그 통계">
         <div class="stat"><strong>{{ "{:,}".format(stats.total) }}</strong><span>카탈로그 곡</span></div>
         <div class="stat"><strong>{{ "{:,}".format(stats.discoverable) }}</strong><span>일반 검색 대상</span></div>
-        <div class="stat"><strong>{{ "{:,}".format(ai_sample_size) }}</strong><span>AI 실험 대상</span></div>
+        <div class="stat"><strong>{{ "{:,}".format(ai_status.sample_size or 0) }}</strong><span>AI 실험 대상</span></div>
         <div class="stat"><strong>{{ "{:,}".format(stats.korean) }}</strong><span>한국어 후보</span></div>
       </div>
     </section>
@@ -34,11 +34,11 @@
       <nav class="search-mode-switch" aria-label="검색 방식 선택">
         <a href="/?mode=keyword" class="mode-option {% if not is_ai_mode %}active{% endif %}" {% if not is_ai_mode %}aria-current="page"{% endif %} data-testid="keyword-mode">
           <span class="mode-icon" aria-hidden="true">⌕</span>
-          <span><strong>일반 검색</strong><small>전체 414,029곡 · 키워드</small></span>
+          <span><strong>일반 검색</strong><small>전체 {{ "{:,}".format(stats.discoverable) }}곡 · 키워드</small></span>
         </a>
         <a href="/?mode=ai" class="mode-option ai {% if is_ai_mode %}active{% endif %}" {% if is_ai_mode %}aria-current="page"{% endif %} data-testid="ai-mode">
           <span class="mode-icon" aria-hidden="true">✦</span>
-          <span><strong>AI 의미 검색 <b>Beta</b></strong><small>실험 표본 5,000곡 · 자연어</small></span>
+          <span><strong>AI 의미 검색 <b>Beta</b></strong><small>{% if ai_status.available %}실험 표본 {{ "{:,}".format(ai_status.sample_size or 0) }}곡 · 자연어{% else %}이 실행 환경에는 표본 없음{% endif %}</small></span>
         </a>
       </nav>
 

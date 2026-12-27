@@ -23,8 +23,7 @@ python -m pytest tests/test_public_demo.py -q
 
 ## 공개 전 남은 검증
 
-1. 합성 demo UI 스크린샷 촬영·육안 검토
-2. 새 환경 clean install
-3. 공개 export 비밀·절대경로·대용량 파일 재검사
-4. 사람 관련도 평가와 실제 GPU 추천 품질 재검증
+1. 새 환경 clean install
+2. 공개 export 비밀·절대경로·대용량 파일 재검사
+3. 사람 관련도 평가와 실제 GPU 추천 품질 재검증
 
