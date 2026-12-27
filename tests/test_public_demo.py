@@ -43,6 +43,10 @@ def test_synthetic_demo_catalog_and_web_smoke(monkeypatch):
             page = client.get("/")
             assert page.status_code == 200
             assert "AI Music Scout" in page.text
+            # 60곡 데모가 원본 카탈로그 규모를 표시하면 안 된다.
+            assert "전체 60곡" in page.text
+            assert "414,029" not in page.text
+            assert "이 실행 환경에는 표본 없음" in page.text
     finally:
         shutil.rmtree(demo_dir, ignore_errors=True)
 

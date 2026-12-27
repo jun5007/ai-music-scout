@@ -133,5 +133,7 @@ python -m pytest tests/test_public_demo.py -q
 
 ## 스크린샷 상태
 
-기존 UI 스크린샷에는 제3자 곡 메타데이터와 학교 표기가 포함돼 이번 export에서 제외했습니다. 합성 demo 화면을 별도로 촬영·검토한 뒤 `docs/assets/`에 추가하는 것이 다음 공개 준비 단계입니다.
+![합성 60곡 데모의 검색 화면](docs/assets/synthetic-demo-search.png)
+
+합성 곡 60개로 실행한 화면입니다. 기존 UI 스크린샷은 제3자 곡 메타데이터와 학교 표기가 있어 공개하지 않습니다.
 
