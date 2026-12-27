@@ -18,13 +18,16 @@
 
 AI Music Scout는 역할을 분리합니다.
 
-```text
-자연어 취향
-  → Qwen3: 선호·제외 조건을 구조화
-  → multilingual-E5: 제목·태그 기반 후보 검색
-  → Python: 실제 ID 검증, 제외 조건 적용, 다양성 재순위화
-  → Qwen3 또는 안전 fallback: 검증된 메타데이터 근거 설명
-  → FastAPI 웹 UI
+```mermaid
+flowchart LR
+  A["자연어 취향"] --> B["Qwen3<br/>선호·제외 조건 구조화"]
+  A -.->|모델이 없을 때| R["규칙 기반 해석"]
+  B --> C["multilingual-E5<br/>제목·태그 후보 검색"]
+  C --> D["Python<br/>곡 ID 검증·제외 조건·재순위화"]
+  R --> D
+  S["SQLite 카탈로그"] --> D
+  D --> E["근거 설명<br/>Qwen3 또는 안전 fallback"]
+  E --> F["FastAPI 웹 UI"]
 ```
 
 LLM과 임베딩 모델은 후보 이해와 표현을 돕지만, 최종 곡 ID·순위·충돌 조건은 Python이 검증합니다.
@@ -97,6 +100,10 @@ python -m pytest tests/test_public_demo.py -q
 - 로컬 LLM endpoint: `AI_MUSIC_SCOUT_LLM_BASE_URL`
 
 실제 값은 `.env`나 프로세스 환경변수로만 설정합니다. DB, 임베딩, GGUF와 모델 cache는 Git에 추가하지 않습니다.
+
+## 기여와 AI 활용
+
+개인 프로젝트입니다. 개발에 AI 코딩 도구 Codex를 사용했습니다. 공개 저장소의 설치 오류 수정과 문서 정리에는 Claude를 사용했습니다.
 
 ## 데이터와 라이선스 경계
 
