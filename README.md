@@ -139,3 +139,9 @@ python -m pytest tests/test_public_demo.py -q
 
 합성 곡 60개로 실행한 화면입니다. 기존 UI 스크린샷은 제3자 곡 메타데이터와 학교 표기가 있어 공개하지 않습니다.
 
+
+### 공개 카탈로그 회귀 검사
+
+`python -m unittest discover -s tests -p test_public_catalog.py -v`로 합성 카탈로그 회귀 검사 8개를 실행할 수 있습니다. 2027-01-01 로컬 검사에서 기존 코드의 검색 인덱스 누락 시 장르 검색 오류 2건을 확인했고, 카탈로그의 정규화 태그 표로 대체하는 수정 후 8개 모두 통과했습니다. CI는 기존 웹 smoke test와 새 검사들을 실행하도록 구성합니다. 실제 추천 품질, 전체 원본 데이터 및 GPU 검증과는 별개입니다. 실행 가능한 루트 `app/`을 수정했으며 `LLMfinal/`은 당시 기록으로 보존합니다.
+
+[실행 경로 및 보존 구조 / Repository layout](REPOSITORY_LAYOUT.md)

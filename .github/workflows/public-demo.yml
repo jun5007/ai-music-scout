@@ -24,5 +24,5 @@ jobs:
           cache-dependency-path: requirements.txt
       - name: Install public demo requirements
         run: python -m pip install --upgrade pip && python -m pip install -r requirements.txt
-      - name: Run synthetic public demo smoke test
-        run: python -m pytest tests/test_public_demo.py -q
+      - name: Run synthetic public demo and catalog regression tests
+        run: python -m pytest tests/test_public_demo.py tests/test_public_catalog.py -q

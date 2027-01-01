@@ -195,8 +195,11 @@ def search_songs(
         )
         where_params.extend([pattern, pattern, pattern, pattern])
     if genre:
+        # A catalog can be used without its optional FTS/tag-sort index.
+        # In that case use the catalog's normalized tag table and base sort.
+        tag_table = "searchdb.tag_sort" if SEARCH_DB_PATH.is_file() else "song_tags"
         joins.append(
-            "JOIN searchdb.tag_sort filter_tag "
+            f"JOIN {tag_table} filter_tag "
             "ON filter_tag.song_id = s.song_id AND filter_tag.tag = ?"
         )
         join_params.append(genre)

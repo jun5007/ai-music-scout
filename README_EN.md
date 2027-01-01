@@ -98,3 +98,9 @@ This is an individual project. Codex was used for development; Claude was used t
 - [Reproducibility and public scope](docs/REPRODUCIBILITY.md) (Korean)
 
 This project demonstrates metadata processing, retrieval and validation design; it does not establish real-world recommendation quality or a deployed service.
+
+### Public catalog regression checks
+
+Run `python -m unittest discover -s tests -p test_public_catalog.py -v` for eight synthetic catalog regression checks. On January 1, 2027, two genre-search cases failed on the original implementation without the optional search index; all eight passed locally after adding a normalized catalog-tag fallback. CI is configured to run these alongside the existing web smoke test. This does not measure live recommendation quality, original-scale data, or GPU inference. The runnable root `app/` was changed; `LLMfinal/` is retained as a historical archive.
+
+[실행 경로 및 보존 구조 / Repository layout](REPOSITORY_LAYOUT.md)
