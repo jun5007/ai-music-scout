@@ -104,3 +104,6 @@ This project demonstrates metadata processing, retrieval and validation design; 
 Run `python -m unittest discover -s tests -p test_public_catalog.py -v` for eight synthetic catalog regression checks. On January 1, 2027, two genre-search cases failed on the original implementation without the optional search index; all eight passed locally after adding a normalized catalog-tag fallback. CI is configured to run these alongside the existing web smoke test. This does not measure live recommendation quality, original-scale data, or GPU inference. The runnable root `app/` was changed; `LLMfinal/` is retained as a historical archive.
 
 [실행 경로 및 보존 구조 / Repository layout](REPOSITORY_LAYOUT.md)
+
+### Synthetic ranking audit (2027-01-01)
+Deduplicate candidate song IDs and discard nonfinite scores before deterministic reranking. With 60 synthetic items, six predefined tag queries and equal similarity scores (0.5), catalog-order baseline vs metadata reranking yielded Precision@5 0.167 vs 0.400, Recall@5 0.083 vs 0.200, nDCG@5 0.167 vs 0.553 and 3 vs 0 excluded-tag hits. Five new tests passed. Run `python scripts/evaluate_public_ranking.py`. This tests synthetic rule behavior only, not E5, Qwen, the full catalog or real-user satisfaction.

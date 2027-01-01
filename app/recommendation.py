@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 import os
 import re
 import time
@@ -940,7 +941,22 @@ def rerank_candidates(
 ) -> list[RankedSong]:
     """Deterministic metadata-grounded dislike penalty and greedy diversity."""
     pool: list[dict[str, Any]] = []
+    # Retrieve sources may overlap. A song ID is one result, never two slots.
+    # Nonfinite scores must not poison greedy ordering.
+    unique: dict[str, tuple[dict[str, Any], float]] = {}
     for song, similarity in candidates:
+        song_id = song.get("song_id")
+        if not isinstance(song_id, str) or not song_id.strip():
+            continue
+        try:
+            score = float(similarity)
+        except (TypeError, ValueError, OverflowError):
+            continue
+        if not math.isfinite(score):
+            continue
+        if song_id not in unique or score > unique[song_id][1]:
+            unique[song_id] = (song, score)
+    for song, similarity in unique.values():
         hard_conflicts = _tag_evidence_for_preferences(song, profile.exclusions())
         if hard_conflicts:
             # Explicit exclusions are hard constraints. Do not silently reinsert
